@@ -1,0 +1,16 @@
+{
+  "selected_experiment": "augmented_flip",
+  "selected_decoding_method": "beam_search",
+  "beam_width": 3,
+  "beam_candidate_pool": 12,
+  "beam_length_normalization_alpha": 0.7,
+  "minimum_generated_words": 3,
+  "trigram_blocking": true,
+  "blocked_token_ids": [
+    0,
+    1,
+    3
+  ],
+  "start_token_id": 3,
+  "end_token_id": 4
+}

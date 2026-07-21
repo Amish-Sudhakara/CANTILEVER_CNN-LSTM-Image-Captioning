@@ -1,0 +1,21 @@
+{
+  "seed": 42,
+  "embedding_dimension": 256,
+  "lstm_units": 256,
+  "image_projection_dropout": 0.2,
+  "embedding_dropout": 0.2,
+  "decoder_dropout": 0.3,
+  "max_epochs": 30,
+  "early_stopping_patience": 5,
+  "lr_reduction_patience": 2,
+  "lr_reduction_factor": 0.5,
+  "minimum_learning_rate": 1e-06,
+  "initial_learning_rate": 0.001,
+  "gradient_clip_norm": 1.0,
+  "per_replica_batch_size": 64,
+  "global_batch_size": 64,
+  "number_of_replicas": 1,
+  "vocabulary_size": 5000,
+  "maximum_caption_length": 39,
+  "decoder_sequence_length": 38
+}

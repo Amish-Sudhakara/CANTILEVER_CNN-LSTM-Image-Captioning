@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Caption an image · CNN–LSTM{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">Visual feature extraction → language generation</p>
+  <h1>Turn an image into<br><span>a concise caption.</span></h1>
+  <p class="hero-copy">Upload a photograph and compare three decoding strategies from a CNN–LSTM model trained on Flickr8k.</p>
+  <div class="metric-row" aria-label="Model headline metrics">
+    <span><strong>0.5767</strong> BLEU-1</span>
+    <span><strong>0.1780</strong> BLEU-4</span>
+    <span><strong>5,000</strong> tokens</span>
+  </div>
+</section>
+
+<section class="workspace" aria-labelledby="workspace-title">
+  <div class="panel upload-panel">
+    <div class="panel-heading">
+      <div><p class="step">01 · Input</p><h2 id="workspace-title">Choose an image</h2></div>
+      <span class="limit">JPEG, PNG, WEBP · 8 MB</span>
+    </div>
+
+    {% if error %}<div class="alert" role="alert"><strong>Couldn’t process that image.</strong><span>{{ error }}</span></div>{% endif %}
+
+    <form action="{{ url_for('predict') }}" method="post" enctype="multipart/form-data" id="caption-form">
+      <label class="drop-zone" id="drop-zone" for="image-input">
+        <input id="image-input" name="image" type="file" accept="image/jpeg,image/png,image/webp" required>
+        <span class="upload-icon" aria-hidden="true">↑</span>
+        <strong>Drop an image here</strong>
+        <span>or <u>browse your files</u></span>
+        <img id="client-preview" alt="Selected image preview" hidden>
+      </label>
+
+      <fieldset>
+        <legend>Decoding method</legend>
+        <div class="method-options">
+          {% for value, label in methods.items() %}
+          <label class="method-option">
+            <input type="radio" name="method" value="{{ value }}" {% if value == default_method %}checked{% endif %}>
+            <span><strong>{{ label }}</strong><small>{% if value == 'raw_greedy' %}Fast, unconstrained baseline{% elif value == 'constrained_greedy' %}Blocks common repetitions{% else %}Best test BLEU score{% endif %}</small></span>
+          </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <button class="primary-button" type="submit" id="submit-button">
+        <span class="button-label">Generate caption</span>
+        <span class="button-loading" hidden>Analysing image…</span>
+      </button>
+    </form>
+  </div>
+
+  <div class="panel result-panel" aria-live="polite">
+    <div class="panel-heading"><div><p class="step">02 · Output</p><h2>Generated caption</h2></div></div>
+    {% if result %}
+      <div class="result-image"><img src="{{ preview }}" alt="Uploaded image"></div>
+      <blockquote>“{{ result.caption }}”</blockquote>
+      <dl class="result-meta">
+        <div><dt>Method</dt><dd>{{ methods[result.method] }}</dd></div>
+        <div><dt>Inference</dt><dd>{{ '%.2f'|format(result.duration_seconds) }} s</dd></div>
+        <div><dt>Image</dt><dd>{{ result.image_metadata.width }} × {{ result.image_metadata.height }} · {{ result.image_metadata.format }}</dd></div>
+      </dl>
+      <a class="secondary-button" href="{{ url_for('home') }}">Try another image</a>
+    {% else %}
+      <div class="empty-result">
+        <div class="feature-grid" aria-hidden="true">{% for _ in range(24) %}<i></i>{% endfor %}</div>
+        <p>Your generated caption will appear here.</p>
+        <small>Images are processed in memory and are not saved.</small>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="process-strip" aria-label="Inference pipeline">
+  <div><b>1</b><span><strong>Validate</strong><small>Decode image bytes securely</small></span></div>
+  <i aria-hidden="true">→</i>
+  <div><b>2</b><span><strong>Encode</strong><small>2,048 visual features</small></span></div>
+  <i aria-hidden="true">→</i>
+  <div><b>3</b><span><strong>Decode</strong><small>Generate one token at a time</small></span></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}About the model · CNN–LSTM{% endblock %}
+{% block content %}
+<section class="about-hero">
+  <p class="eyebrow">Architecture & evaluation</p>
+  <h1>A deliberately classic<br><span>image-captioning pipeline.</span></h1>
+  <p>Built as an internship project to demonstrate a complete path from Flickr8k preparation and model training to reproducible evaluation and secure web inference.</p>
+</section>
+
+<section class="architecture-cards">
+  <article><span>01</span><h2>Image encoder</h2><p>A frozen ImageNet InceptionV3 transforms a 299 × 299 RGB image into a 2,048-dimensional feature vector. Pixel rescaling to [−1, 1] lives inside the saved encoder.</p></article>
+  <article><span>02</span><h2>Caption decoder</h2><p>A 256-unit LSTM predicts up to 38 output positions from the image feature and preceding vocabulary tokens. Training used teacher forcing and padding-aware masked loss.</p></article>
+  <article><span>03</span><h2>Selected decoding</h2><p>Beam search keeps three candidate sequences, blocks repetitions, and applies α = 0.7 length normalization. It was selected on the full 810-image test split.</p></article>
+</section>
+
+<section class="metrics-section">
+  <div class="section-heading"><p class="step">Measured performance</p><h2>Full test-set BLEU scores</h2></div>
+  <div class="score-grid">
+    <div><strong>0.5767</strong><span>BLEU-1</span></div>
+    <div><strong>0.3958</strong><span>BLEU-2</span></div>
+    <div><strong>0.2653</strong><span>BLEU-3</span></div>
+    <div><strong>0.1780</strong><span>BLEU-4</span></div>
+  </div>
+  <div class="chart-card"><img src="{{ url_for('static', filename='images/test_decoding_bleu_comparison.png') }}" alt="Bar chart comparing BLEU scores for the three decoding methods"></div>
+</section>
+
+<section class="detail-grid">
+  <article><h2>Dataset split</h2><p>Flickr8k was split deterministically by image, not caption, using an 80/10/10 strategy. This prevents captions for the same image from leaking across training and evaluation partitions.</p></article>
+  <article><h2>Augmentation</h2><p>The selected model included horizontal-flip training features for direction-safe images. Direction-sensitive captions were excluded from flipping to avoid contradictory supervision.</p></article>
+  <article><h2>Honest scope</h2><p>The model learns from a small benchmark with dated, noisy captions. It can identify common people, animals, colours and activities, but it does not understand scenes or reason about them.</p></article>
+</section>
+
+<section class="qualitative-section">
+  <div class="section-heading"><p class="step">Qualitative evaluation</p><h2>Examples from Notebook 4</h2></div>
+  <img src="{{ url_for('static', filename='images/qualitative_predictions.png') }}" alt="Sample Flickr8k images with reference and generated captions">
+</section>
+{% endblock %}

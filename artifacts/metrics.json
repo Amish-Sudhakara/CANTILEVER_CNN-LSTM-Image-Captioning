@@ -1,0 +1,74 @@
+{
+  "selected_experiment": "augmented_flip",
+  "selected_decoder_checkpoint": "/kaggle/input/datasets/amishs2006/imagecaption3/checkpoints/augmented_flip/best_decoder.keras",
+  "selected_decoding_method": "beam_search",
+  "validation_model_results": {
+    "baseline_original": {
+      "image_count": 809,
+      "bleu_1": 0.5205260148656375,
+      "bleu_2": 0.3422639179566462,
+      "bleu_3": 0.21865405235329557,
+      "bleu_4": 0.1398222342511414,
+      "average_caption_length": 10.809641532756489,
+      "immediate_repeat_rate": 0.0,
+      "repeated_trigram_rate": 0.06798516687268233,
+      "empty_caption_rate": 0.0,
+      "decoding_seconds": 11.510320947000082
+    },
+    "augmented_flip": {
+      "image_count": 809,
+      "bleu_1": 0.5514086202745003,
+      "bleu_2": 0.36957192499304314,
+      "bleu_3": 0.23750267548970305,
+      "bleu_4": 0.15276539592126298,
+      "average_caption_length": 10.26699629171817,
+      "immediate_repeat_rate": 0.002472187886279357,
+      "repeated_trigram_rate": 0.069221260815822,
+      "empty_caption_rate": 0.0,
+      "decoding_seconds": 5.158998076999978
+    }
+  },
+  "test_decoding_results": {
+    "raw_greedy": {
+      "image_count": 810,
+      "bleu_1": 0.5477083081388318,
+      "bleu_2": 0.36717296727778087,
+      "bleu_3": 0.23596813341009276,
+      "bleu_4": 0.1518040644930998,
+      "average_caption_length": 10.208641975308643,
+      "immediate_repeat_rate": 0.003703703703703704,
+      "repeated_trigram_rate": 0.05185185185185185,
+      "empty_caption_rate": 0.0,
+      "decoding_seconds": 6.509571702000017,
+      "coverage": "full_test_set"
+    },
+    "constrained_greedy": {
+      "image_count": 810,
+      "bleu_1": 0.5540375701390583,
+      "bleu_2": 0.37186612898363924,
+      "bleu_3": 0.2396846521736073,
+      "bleu_4": 0.15455153808413985,
+      "average_caption_length": 10.120987654320988,
+      "immediate_repeat_rate": 0.0,
+      "repeated_trigram_rate": 0.0,
+      "empty_caption_rate": 0.0,
+      "decoding_seconds": 6.253151621000029,
+      "coverage": "full_test_set"
+    },
+    "beam_search": {
+      "image_count": 810,
+      "bleu_1": 0.5767190778905941,
+      "bleu_2": 0.3958072694399918,
+      "bleu_3": 0.2653484551881663,
+      "bleu_4": 0.17802834465699469,
+      "average_caption_length": 9.222222222222221,
+      "immediate_repeat_rate": 0.0,
+      "repeated_trigram_rate": 0.0,
+      "empty_caption_rate": 0.0,
+      "decoding_seconds": 24.02661407100004,
+      "coverage": "full_test_set",
+      "beam_width": 3
+    }
+  },
+  "selection_rule": "Select decoder by validation BLEU-4, then select a full-test decoding method by BLEU-4 with lower repetition as a later tie-breaker."
+}

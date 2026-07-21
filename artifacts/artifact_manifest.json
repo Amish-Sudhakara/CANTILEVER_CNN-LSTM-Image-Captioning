@@ -1,0 +1,60 @@
+{
+  "artifact_count": 11,
+  "artifacts": [
+    {
+      "relative_path": "caption_decoder.keras",
+      "size_bytes": 45862868,
+      "sha256": "2c343dd69ce63bb371e9da9f6fa87913c41aa856b5aa3a7abc969b20d4f3bb63"
+    },
+    {
+      "relative_path": "config.json",
+      "size_bytes": 457,
+      "sha256": "75d2d85548588ee272a91e9aa6360ec156929ba679360067cdcf67e39e2a2c78"
+    },
+    {
+      "relative_path": "decoding_config.json",
+      "size_bytes": 334,
+      "sha256": "53b1fdb65d121bce8f813557b0681ec9402a8022c297d7a60a334f5cde644481"
+    },
+    {
+      "relative_path": "environment.json",
+      "size_bytes": 302,
+      "sha256": "6994e7e0c8cb18eb739ef3969a00f37bd014659a4b68ace313d5400be9e5db58"
+    },
+    {
+      "relative_path": "inception_v3_encoder.keras",
+      "size_bytes": 88302940,
+      "sha256": "72f932a62dbbdb8aebc85a021181e5345198877a35d7e181fea7ee645ed75cab"
+    },
+    {
+      "relative_path": "metrics.json",
+      "size_bytes": 2671,
+      "sha256": "c85d74839d9b1c51a636dafcb353650897267e8f6d417dfc6293ab75040816fb"
+    },
+    {
+      "relative_path": "sample_predictions.csv",
+      "size_bytes": 9083,
+      "sha256": "6878b25e28e5e928a5a8025ba6e0cbf777d3fc7f7f25fee648d1e6b5f58d03ea"
+    },
+    {
+      "relative_path": "training_config.json",
+      "size_bytes": 543,
+      "sha256": "56f3eb2d978125bc1003021b8eebbf8781b50caf3f81fab9dcba0482760551d7"
+    },
+    {
+      "relative_path": "vectorizer_config.json",
+      "size_bytes": 297,
+      "sha256": "900c8fc88e6d6ad04d81f73efa87ffd9409649042bcfc4fdfd7a498075596db8"
+    },
+    {
+      "relative_path": "vocabulary.json",
+      "size_bytes": 61919,
+      "sha256": "015f430988e6ac8abb352cba14339a7d2b07fa5997f3e2085c2f48a83ca25f69"
+    },
+    {
+      "relative_path": "vocabulary.txt",
+      "size_bytes": 36917,
+      "sha256": "79bd7a434c863a366f6232cd6f8f5edaf85e12d147dbea8c62c751e8ea07dd56"
+    }
+  ]
+}

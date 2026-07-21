@@ -1,0 +1,28 @@
+# Large source bundle and temporary extraction
+*.zip
+.tmp_extracted/
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Runtime and local data
+uploads/
+instance/
+*.log
+.env
+.env.*
+!.env.example
+
+# Secrets and platform files
+*.pem
+*token*
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

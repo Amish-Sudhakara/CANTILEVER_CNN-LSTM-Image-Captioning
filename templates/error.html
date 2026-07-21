@@ -1,0 +1,3 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} · Image Captioning{% endblock %}
+{% block content %}<section class="error-page"><p class="eyebrow">Error {{ code }}</p><h1>{{ message }}</h1><a class="primary-button" href="{{ url_for('home') }}">Return to the demo</a></section>{% endblock %}

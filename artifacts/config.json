@@ -1,0 +1,19 @@
+{
+  "seed": 42,
+  "dataset": "Flickr8k",
+  "split_source": "deterministic_random_80_10_10",
+  "max_tokens_requested": 5000,
+  "actual_vocabulary_size": 5000,
+  "max_caption_length": 39,
+  "observed_training_max_length": 39,
+  "start_token": "startseq",
+  "end_token": "endseq",
+  "padding_token_id": 0,
+  "oov_token_id": 1,
+  "image_size_for_inception_v3": [
+    299,
+    299
+  ],
+  "image_encoder": "InceptionV3",
+  "image_encoder_output_dimension": 2048
+}

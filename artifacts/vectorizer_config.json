@@ -1,0 +1,13 @@
+{
+  "class_name": "TextVectorization",
+  "max_tokens": 5000,
+  "standardize": null,
+  "split": "whitespace",
+  "output_mode": "int",
+  "output_sequence_length": 39,
+  "padding_token": "",
+  "padding_token_id": 0,
+  "oov_token": "[UNK]",
+  "oov_token_id": 1,
+  "vocabulary_file": "vocabulary.txt"
+}
