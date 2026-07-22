@@ -43,6 +43,9 @@ class Settings:
     max_image_pixels: int
     flask_debug: bool
     verify_artifacts: bool
+    enable_model_inference: bool
+    lazy_load_models: bool
+    minimum_model_memory_mb: int
 
     @classmethod
     def from_env(cls, project_root: Path | None = None) -> "Settings":
@@ -70,5 +73,7 @@ class Settings:
             max_image_pixels=_env_int("MAX_IMAGE_PIXELS", 20_000_000),
             flask_debug=_env_bool("FLASK_DEBUG", False),
             verify_artifacts=_env_bool("VERIFY_ARTIFACTS", True),
+            enable_model_inference=_env_bool("ENABLE_MODEL_INFERENCE", True),
+            lazy_load_models=_env_bool("LAZY_LOAD_MODELS", True),
+            minimum_model_memory_mb=_env_int("MINIMUM_MODEL_MEMORY_MB", 640),
         )
-

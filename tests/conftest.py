@@ -65,12 +65,17 @@ def generator():
         beam_width=3,
         beam_candidate_pool=8,
         length_normalization_alpha=.7,
+        blocked_token_ids=(0, 1, 3),
     )
     return CaptionGenerator(FakeDecoder(), params)
 
 
 class MockService:
     is_loaded = True
+    configured_enabled = True
+    inference_enabled = True
+    ui_only_mode = False
+    fallback_reason = None
 
     def generate_caption(self, image, method=None):
         return CaptionResult(

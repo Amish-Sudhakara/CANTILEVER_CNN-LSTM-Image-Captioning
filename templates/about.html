@@ -30,8 +30,35 @@
   <article><h2>Honest scope</h2><p>The model learns from a small benchmark with dated, noisy captions. It can identify common people, animals, colours and activities, but it does not understand scenes or reason about them.</p></article>
 </section>
 
+<aside class="scope-note" aria-labelledby="scope-title">
+  <p class="step">Appropriate use</p>
+  <h2 id="scope-title">A classical Flickr8k baseline, with a deliberately narrow scope.</h2>
+  <p>This model works best on common people, animal and outdoor scenes similar to its training data. It is not intended for medical interpretation, agricultural disease detection, OCR, or fine-grained image diagnosis. Beam search improves sequence selection among learned words, but it cannot identify concepts that were absent from training.</p>
+</aside>
+
 <section class="qualitative-section">
   <div class="section-heading"><p class="step">Qualitative evaluation</p><h2>Examples from Notebook 4</h2></div>
-  <img src="{{ url_for('static', filename='images/qualitative_predictions.png') }}" alt="Sample Flickr8k images with reference and generated captions">
+  <p class="qualitative-intro">The exported bundle contains filenames and captions, but not the original Flickr8k image files. Results are therefore shown as text; an image is added only when its matching file exists under <code>static/images/examples/</code>.</p>
+  <div class="qualitative-grid">
+    {% for sample in qualitative_samples %}
+    <article class="qualitative-card">
+      {% if sample.image_available %}
+      <img src="{{ url_for('static', filename='images/examples/' ~ sample.image) }}" alt="Flickr8k example {{ sample.image }}">
+      {% endif %}
+      <header><span>Flickr8k image</span><h3>{{ sample.image }}</h3></header>
+      {% if sample.references %}
+      <details>
+        <summary>{{ sample.references|length }} reference captions</summary>
+        <ul>{% for reference in sample.references %}<li>{{ reference }}</li>{% endfor %}</ul>
+      </details>
+      {% endif %}
+      <dl>
+        <div><dt>Raw greedy</dt><dd>{{ sample.raw_greedy }}</dd></div>
+        <div><dt>Constrained greedy</dt><dd>{{ sample.constrained_greedy }}</dd></div>
+        <div class="selected-caption"><dt>Beam search</dt><dd>{{ sample.beam_search }}</dd></div>
+      </dl>
+    </article>
+    {% endfor %}
+  </div>
 </section>
 {% endblock %}

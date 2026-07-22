@@ -155,6 +155,59 @@ docker run --rm -p 7860:7860 cnn-lstm-captioning
 
 For a Hugging Face Docker Space, create a Space, select Docker, and push this repository with Git LFS available. The YAML metadata at the top of this README sets port 7860. The model files are loaded from the repository; no network model download occurs at runtime.
 
+## Render deployment
+
+The root [`render.yaml`](render.yaml) defines a free Python web service named `flickr8k-image-captioning`. Render installs only [`requirements-render.txt`](requirements-render.txt) and starts one Gunicorn worker with one thread:
+
+```text
+Build: pip install --no-cache-dir -r requirements-render.txt
+Start: gunicorn --workers 1 --threads 1 --timeout 300 --bind 0.0.0.0:$PORT app:app
+```
+
+Create a Blueprint in the Render Dashboard and connect this repository. Do not add extra workers: each worker would load a separate encoder and decoder. TensorFlow is configured for CPU-only operation, and both models remain unloaded until the first valid prediction request.
+
+### Free-tier memory and cold starts
+
+Render currently assigns a free web service **512 MB RAM and 0.1 CPU**. Free services spin down after 15 minutes without inbound traffic and can take about one minute to start again. See Render's [instance specifications](https://render.com/docs/compute-plans) and [free-service limitations](https://render.com/docs/free).
+
+TensorFlow plus the two uncompressed model graphs can exceed 512 MB. Before importing TensorFlow, the service checks its Linux cgroup memory limit. A limit below `MINIMUM_MODEL_MEMORY_MB` (640 by default) switches the process to UI-only mode instead of attempting a likely OS-level out-of-memory load. A larger Render instance can keep `ENABLE_MODEL_INFERENCE=true` and perform real inference normally.
+
+The `/health` response reports whether inference is configured, enabled, loaded, or in fallback mode. The home and About pages never load TensorFlow.
+
+### Disable inference or switch to UI-only mode
+
+Set this environment variable in the Render service settings and redeploy:
+
+```text
+ENABLE_MODEL_INFERENCE=false
+```
+
+The upload control and in-browser preview remain available, along with the architecture, genuine Flickr8k metrics, and saved qualitative results. The server clearly reports that captioning is unavailable and never invents a placeholder caption. To attempt inference again, set the value to `true`; use an instance with enough RAM or lower `MINIMUM_MODEL_MEMORY_MB` only after measuring actual peak memory.
+
+### Model artifacts and Git LFS
+
+Both committed `.keras` paths use Git LFS. A correct Render checkout should show LFS filtering in its build log, and `/health` should report `model_artifacts_ready: true`. A file beginning with `version https://git-lfs.github.com/spec/v1` is only a pointer and will trigger UI-only fallback.
+
+If LFS retrieval proves unreliable, attach both models as assets to a **public, versioned GitHub Release** using their existing filenames, then use the included credential-free downloader before dependency installation:
+
+```bash
+MODEL_RELEASE_BASE_URL=https://github.com/OWNER/REPOSITORY/releases/download/v1.0.0 \
+python scripts/fetch_release_artifacts.py
+pip install --no-cache-dir -r requirements-render.txt
+```
+
+For that alternative only, change the Render build command to:
+
+```bash
+python scripts/fetch_release_artifacts.py && pip install --no-cache-dir -r requirements-render.txt
+```
+
+Add `MODEL_RELEASE_BASE_URL` as a normal Render environment variable. The URL must be public, HTTPS, hosted on `github.com`, and contain a fixed release version. Do not place tokens or credentials in it.
+
+### Logs and diagnostics
+
+Open the service's **Logs** page in the Render Dashboard. Search for `Model loading skipped`, `TensorFlow model loading failed`, or `switching to UI-only mode`. Render documents log viewing and filtering in [Logs in the Render Dashboard](https://render.com/docs/logging). Check `/health` after every deploy and after the first prediction attempt.
+
 ## Repository structure
 
 ```text
@@ -168,7 +221,9 @@ For a Hugging Face Docker Space, create a Space, select Docker, and push this re
 ├── static/                      # CSS, JavaScript, and report images
 ├── templates/                   # accessible Jinja pages
 ├── tests/                       # unit, route, safety, and integration tests
+├── render.yaml                  # Render free web-service Blueprint
 ├── Dockerfile
+├── requirements-render.txt
 ├── requirements.txt
 └── requirements-dev.txt
 ```
@@ -181,6 +236,7 @@ The original 128 MB notebook-output ZIP and temporary extraction directory are i
 python scripts/verify_artifacts.py
 python -m compileall app.py src scripts tests
 pytest
+python scripts/audit_inference.py
 python scripts/model_smoke.py --inference
 ```
 

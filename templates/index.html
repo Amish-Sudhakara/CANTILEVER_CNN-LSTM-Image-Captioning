@@ -20,6 +20,7 @@
     </div>
 
     {% if error %}<div class="alert" role="alert"><strong>Couldn’t process that image.</strong><span>{{ error }}</span></div>{% endif %}
+    {% if inference_notice %}<div class="host-notice" role="status"><strong>UI-only mode</strong><span>{{ inference_notice }} No caption will be fabricated.</span></div>{% endif %}
 
     <form action="{{ url_for('predict') }}" method="post" enctype="multipart/form-data" id="caption-form">
       <label class="drop-zone" id="drop-zone" for="image-input">
@@ -59,6 +60,14 @@
         <div><dt>Inference</dt><dd>{{ '%.2f'|format(result.duration_seconds) }} s</dd></div>
         <div><dt>Image</dt><dd>{{ result.image_metadata.width }} × {{ result.image_metadata.height }} · {{ result.image_metadata.format }}</dd></div>
       </dl>
+      <a class="secondary-button" href="{{ url_for('home') }}">Try another image</a>
+    {% elif preview and inference_notice %}
+      <div class="result-image"><img src="{{ preview }}" alt="Uploaded image"></div>
+      <div class="fallback-result">
+        <strong>Live captioning is unavailable.</strong>
+        <p>{{ inference_notice }}</p>
+        <small>The image preview is local to this response; the server did not save it or generate a substitute caption.</small>
+      </div>
       <a class="secondary-button" href="{{ url_for('home') }}">Try another image</a>
     {% else %}
       <div class="empty-result">

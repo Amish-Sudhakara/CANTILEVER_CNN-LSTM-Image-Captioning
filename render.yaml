@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: flickr8k-image-captioning
+    runtime: python
+    plan: free
+    buildCommand: pip install --no-cache-dir -r requirements-render.txt
+    startCommand: gunicorn --workers 1 --threads 1 --timeout 300 --bind 0.0.0.0:$PORT app:app
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: FLASK_DEBUG
+        value: false
+      - key: TF_CPP_MIN_LOG_LEVEL
+        value: "2"
+      - key: ENABLE_MODEL_INFERENCE
+        value: "true"
+      - key: LAZY_LOAD_MODELS
+        value: "true"

@@ -31,6 +31,7 @@ class DecodingParameters:
     beam_width: int
     beam_candidate_pool: int
     length_normalization_alpha: float
+    blocked_token_ids: tuple[int, ...]
 
     @classmethod
     def from_bundle(cls, bundle: ArtifactBundle) -> "DecodingParameters":
@@ -47,6 +48,7 @@ class DecodingParameters:
             beam_width=int(decoding["beam_width"]),
             beam_candidate_pool=int(decoding["beam_candidate_pool"]),
             length_normalization_alpha=float(decoding["beam_length_normalization_alpha"]),
+            blocked_token_ids=tuple(int(token_id) for token_id in decoding["blocked_token_ids"]),
         )
 
     @property
@@ -55,7 +57,7 @@ class DecodingParameters:
 
     @property
     def blocked_always(self) -> frozenset[int]:
-        return frozenset({self.padding_id, self.oov_id, self.start_id})
+        return frozenset(self.blocked_token_ids)
 
 
 class CaptionGenerator:
@@ -66,6 +68,11 @@ class CaptionGenerator:
         self.params = parameters
 
     def generate(self, feature: np.ndarray, method: str) -> str:
+        token_ids = self.generate_token_ids(feature, method)
+        return " ".join(self.ids_to_tokens(token_ids)).strip()
+
+    def generate_token_ids(self, feature: np.ndarray, method: str) -> list[int]:
+        """Return the generated IDs (excluding startseq, including endseq when emitted)."""
         if method not in DECODING_METHODS:
             raise ValueError(f"Unknown decoding method: {method}")
         normalized = np.asarray(feature, dtype=np.float32)
@@ -75,12 +82,10 @@ class CaptionGenerator:
             raise ValueError("Encoder feature must have shape (1, 2048)")
 
         if method == "raw_greedy":
-            token_ids = self._greedy(normalized, constrained=False)
+            return self._greedy(normalized, constrained=False)
         elif method == "constrained_greedy":
-            token_ids = self._greedy(normalized, constrained=True)
-        else:
-            token_ids = self._beam_search(normalized)
-        return " ".join(self.ids_to_tokens(token_ids)).strip()
+            return self._greedy(normalized, constrained=True)
+        return self._beam_search(normalized)
 
     def _predict(self, features: np.ndarray, decoder_inputs: np.ndarray, position: int) -> np.ndarray:
         outputs = self.decoder([features, decoder_inputs], training=False)
@@ -168,13 +173,23 @@ class CaptionGenerator:
                 sequence = beam["sequence"][: p.sequence_length]
                 decoder_batch[row_index, : len(sequence)] = sequence
             probabilities = self._predict(feature_batch, decoder_batch, position)
+            import tensorflow as tf
+
+            top_probabilities, top_ids = tf.math.top_k(
+                probabilities,
+                k=p.beam_candidate_pool,
+            )
+            top_probabilities = top_probabilities.numpy()
+            top_ids = top_ids.numpy()
             candidates = [beam for beam in beams if beam["ended"]]
             for row_index, beam in enumerate(active):
                 allowed: list[tuple[float, int]] = []
-                ranked = np.argsort(probabilities[row_index])[::-1][: p.beam_candidate_pool]
-                for candidate_id in ranked:
+                for probability, candidate_id in zip(
+                    top_probabilities[row_index],
+                    top_ids[row_index],
+                ):
                     if self.token_is_allowed(int(candidate_id), beam["sequence"]):
-                        allowed.append((float(probabilities[row_index, candidate_id]), int(candidate_id)))
+                        allowed.append((float(probability), int(candidate_id)))
                     if len(allowed) >= p.beam_width:
                         break
                 if not allowed:

@@ -29,6 +29,10 @@ def test_special_tokens_removed(generator):
     assert tokens == ["dog"]
 
 
+def test_generated_token_ids_are_available(generator):
+    assert generator.generate_token_ids(FEATURE, "raw_greedy") == [5, 5, 7, 8, 4]
+
+
 def test_repeated_trigram_is_blocked(generator):
     history = [3, 2, 5, 6, 2, 5]
     assert generator.token_is_allowed(6, history) is False
