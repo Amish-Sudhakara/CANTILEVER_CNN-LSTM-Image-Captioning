@@ -1,4 +1,5 @@
 import io
+import re
 import subprocess
 import sys
 from dataclasses import replace
@@ -15,6 +16,43 @@ def test_home_route(client):
     response = client.get("/")
     assert response.status_code == 200
     assert b"Generate caption" in response.data
+
+
+def test_get_predict_redirects_to_home(client):
+    response = client.get("/predict")
+    assert response.status_code == 302
+    assert response.headers["Location"] == "/"
+
+
+def test_frontend_prediction_endpoint_matches_flask_route(app, client):
+    response = client.get("/")
+    html = response.get_data(as_text=True)
+    post_rules = {
+        rule.rule
+        for rule in app.url_map.iter_rules()
+        if "POST" in rule.methods
+    }
+    assert 'action="/predict"' in html
+    assert 'method="post"' in html
+    assert 'name="image"' in html
+    assert "/predict" in post_rules
+
+
+def test_frontend_prevents_native_form_navigation():
+    script = (Path(__file__).resolve().parents[1] / "static" / "js" / "app.js").read_text(
+        encoding="utf-8"
+    )
+    submit_handler = re.search(
+        r'form\.addEventListener\("submit",\s*async\s*\(event\)\s*=>\s*\{\s*event\.preventDefault\(\);',
+        script,
+    )
+    assert submit_handler is not None
+    assert 'fetch("/predict", {' in script
+    assert 'method: "POST"' in script
+    assert "new FormData(form)" in script
+    assert "finally" in script and "setLoading(false)" in script
+    assert "localhost" not in script
+    assert "onrender.com" not in script
 
 
 def test_health_route(client):
@@ -69,8 +107,20 @@ def test_valid_prediction_upload(client):
         content_type="multipart/form-data",
     )
     assert response.status_code == 200
-    assert b"a dog runs in the grass" in response.data
-    assert b"0.12 s" in response.data
+    assert response.is_json
+    assert response.json == {
+        "ok": True,
+        "caption": "a dog runs in the grass",
+        "method": "beam_search",
+        "duration_seconds": .123,
+        "image_metadata": {
+            "format": "PNG",
+            "height": 16,
+            "original_mode": "RGB",
+            "size_bytes": len(image_bytes("PNG")),
+            "width": 24,
+        },
+    }
 
 
 class DisabledService:
@@ -84,7 +134,7 @@ class DisabledService:
         raise AssertionError("UI-only mode must not invoke the model")
 
 
-def test_ui_only_fallback_keeps_upload_preview_without_fake_caption():
+def test_ui_only_fallback_returns_clear_json_without_fake_caption():
     application = create_app(
         {"TESTING": True, "MODEL_SERVICE": DisabledService()}
     )
@@ -102,11 +152,12 @@ def test_ui_only_fallback_keeps_upload_preview_without_fake_caption():
         },
         content_type="multipart/form-data",
     )
-    assert prediction_response.status_code == 200
-    assert b"data:image/png;base64" in prediction_response.data
-    assert b"Live captioning is unavailable" in prediction_response.data
-    assert b"No caption will be fabricated" in prediction_response.data
-    assert b"a dog runs in the grass" not in prediction_response.data
+    assert prediction_response.status_code == 503
+    assert prediction_response.is_json
+    assert prediction_response.json["ok"] is False
+    assert prediction_response.json["ui_only_fallback"] is True
+    assert "disabled by configuration" in prediction_response.json["error"]
+    assert "caption" not in prediction_response.json
 
     health_response = client.get("/health")
     assert health_response.status_code == 200
@@ -138,9 +189,11 @@ def test_prediction_model_load_failure_preserves_ui(monkeypatch):
         },
         content_type="multipart/form-data",
     )
-    assert response.status_code == 200
-    assert b"data:image/png;base64" in response.data
-    assert b"Live captioning is unavailable" in response.data
+    assert response.status_code == 503
+    assert response.is_json
+    assert response.json["ok"] is False
+    assert response.json["ui_only_fallback"] is True
+    assert "could not start" in response.json["error"]
     assert service.ui_only_mode is True
     assert client.get("/").status_code == 200
     health = client.get("/health")
@@ -156,12 +209,16 @@ def test_invalid_upload_handling(client):
         content_type="multipart/form-data",
     )
     assert response.status_code == 400
-    assert b"not a valid, readable image" in response.data
+    assert response.is_json
+    assert "not a valid, readable image" in response.json["error"]
 
 
 def test_missing_upload_handling(client):
     response = client.post("/predict", data={"method": "beam_search"})
     assert response.status_code == 400
+    assert response.is_json
+    assert response.json["ok"] is False
+    assert response.json["error"] == "Please choose an image to caption."
 
 
 def test_maximum_request_size_handling(app):
@@ -172,4 +229,5 @@ def test_maximum_request_size_handling(app):
         content_type="multipart/form-data",
     )
     assert response.status_code == 413
-    assert b"8 MB request limit" in response.data
+    assert response.is_json
+    assert "8 MB request limit" in response.json["error"]

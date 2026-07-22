@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-import base64
-import binascii
 import csv
 import logging
 from pathlib import Path
 from typing import Any
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, redirect, render_template, request, url_for
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from src.artifact_loader import load_artifact_bundle
@@ -106,6 +104,10 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
     def home():
         return _render_index(inference_notice=_inference_notice(_service()))
 
+    @app.get("/predict")
+    def predict_redirect():
+        return redirect(url_for("home"))
+
     @app.post("/predict")
     def predict():
         uploaded = request.files.get("image")
@@ -122,36 +124,28 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
                 max_bytes=max_bytes,
                 max_pixels=int(app.config["MAX_IMAGE_PIXELS"]),
             )
-            media_type = {
-                "JPEG": "image/jpeg",
-                "PNG": "image/png",
-                "WEBP": "image/webp",
-            }[validated.format]
-            preview = f"data:{media_type};base64,{base64.b64encode(data).decode('ascii')}"
             service = _service()
             if not bool(getattr(service, "inference_enabled", True)):
-                response = _render_index(
-                    method=method,
-                    preview=preview,
-                    inference_notice=_inference_notice(service),
+                response = _prediction_error(
+                    _inference_notice(service)
+                    or "Live captioning is unavailable on the current host.",
+                    503,
+                    method,
                 )
                 del data, validated
                 return response
             result = service.generate_caption(validated, method=method)
-            response = _render_index(
-                method=method,
-                result=result,
-                preview=preview,
-            )
+            payload = {"ok": True, **result.as_dict()}
+            response = jsonify(payload)
             del data, validated, result
             return response
-        except ModelUnavailableError:
+        except ModelUnavailableError as exc:
             app.logger.exception("Live model inference is unavailable; serving UI-only fallback")
             service = _service()
-            response = _render_index(
-                method=method,
-                preview=locals().get("preview"),
-                inference_notice=_inference_notice(service),
+            response = _prediction_error(
+                _inference_notice(service) or str(exc),
+                503,
+                method,
             )
             if "data" in locals():
                 del data
@@ -160,17 +154,19 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
             return response
         except ImageValidationError as exc:
             return _prediction_error(str(exc), 400, method)
-        except (OSError, RuntimeError, ValueError, binascii.Error):
+        except (OSError, RuntimeError, ValueError):
             app.logger.exception("Caption generation failed")
             return _prediction_error(
                 "Caption generation is temporarily unavailable. Please try again.", 503, method
             )
 
     def _prediction_error(message: str, status: int, method: str):
-        return _render_index(
-            method=method,
+        service = _service()
+        return jsonify(
+            ok=False,
             error=message,
-            inference_notice=_inference_notice(_service()),
+            method=method if method in DECODING_METHODS else default_method,
+            ui_only_fallback=bool(getattr(service, "ui_only_mode", False)),
         ), status
 
     @app.get("/about")
