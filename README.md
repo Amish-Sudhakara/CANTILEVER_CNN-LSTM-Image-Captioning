@@ -12,7 +12,7 @@ pinned: false
 
 A complete internship project that trains, evaluates, and deploys a classic neural image-captioning pipeline on Flickr8k. A frozen InceptionV3 encoder extracts visual features; an LSTM decoder generates a caption from the exact saved 5,000-token vocabulary. The Flask interface exposes raw greedy, constrained greedy, and beam-search decoding without retraining or downloading weights at runtime.
 
-> **Live demo:** add the deployed Hugging Face Space URL here.
+> **Live website:** [CNN–LSTM Image Captioning on Render](https://cantilever-cnn-lstm-image-captioning.onrender.com/)
 
 This is a learning-focused benchmark implementation, not a claim of state-of-the-art captioning or general visual intelligence.
 
